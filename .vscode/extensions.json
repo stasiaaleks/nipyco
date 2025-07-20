@@ -1,0 +1,29 @@
+{
+    "recommendations": [
+        "njpwerner.autodocstring",
+        "ms-python.autopep8",
+        "streetsidesoftware.code-spell-checker",
+        "ryanluker.vscode-coverage-gutters",
+        "batisteo.vscode-django",
+        "mikestead.dotenv",
+        "editorconfig.editorconfig",
+        "mrorz.language-gettext",
+        "mhutchie.git-graph",
+        "donjayamanne.githistory",
+        "eamodio.gitlens",
+        "davidanson.vscode-markdownlint",
+        "esbenp.prettier-vscode",
+        "ms-python.vscode-pylance",
+        "ms-python.python",
+        "ms-python.debugpy",
+        "donjayamanne.python-extension-pack",
+        "kevinrose.vsc-python-indent",
+        "littlefoxteam.vscode-python-test-adapter",
+        "richie5um2.vscode-sort-json",
+        "adpyke.vscode-sql-formatter",
+        "ms-vscode.test-adapter-converter",
+        "hbenl.vscode-test-explorer",
+        "wayou.vscode-todo-highlight",
+        "dbaeumer.vscode-eslint"
+    ]
+}

@@ -1,0 +1,14 @@
+[project]
+name = "nipyco"
+version = "0.1.0"
+description = "nipyco is a library of common utilities for NewtonIdeas Python projects"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.2.4",
+    "jsmin>=3.0.1",
+    "structlog>=25.4.0",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.12.4", "pytest>=8.4.1"]
