@@ -40,6 +40,11 @@ class UnionOperation(IOperation):
         self.result = f"Processed {name or 'default'}"
 
 
+class OptionalIntOperation(IOperation):
+    def execute(self, count: Optional[int] = None) -> None:
+        self.result = f"Processed {count or 'default'}"
+
+
 class ComplexUnionOperation(IOperation):
     def execute(self, value: Union[str, int]) -> None:
         self.result = f"Processed {value}"
@@ -316,6 +321,19 @@ class TestOperationArgumentParser:
         assert parsed_args == [42]
         assert parsed_kwargs == {}
         assert isinstance(parsed_args[0], int)
+
+    def test_type_conversion_int_with_default(self):
+        # Arrange
+        operation = OptionalIntOperation()
+        parser = OperationArgumentParser(operation)
+        args = ["--count", "42"]
+
+        # Act
+        parsed_args, parsed_kwargs = parser.parse_args(args)
+
+        # Assert
+        assert parsed_args == []
+        assert parsed_kwargs == {"count": 42}
 
     def test_type_conversion_float(self):
         # Arrange
