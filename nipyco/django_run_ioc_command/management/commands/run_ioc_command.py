@@ -69,11 +69,11 @@ class Command(BaseCommand):
         unparsed_args = options.pop(self.OP_ARGS_ARG)
 
         op_parser = OperationArgumentParser(operation)
-        op_args, op_kwargs = op_parser.parse_args(unparsed_args)
-
         if unparsed_args and unparsed_args[0] in ("-h", "--help"):
             op_parser.print_help()
             return None
+
+        op_args, op_kwargs = op_parser.parse_args(unparsed_args)
 
         try:
             result = operation.execute(*op_args, **op_kwargs)
