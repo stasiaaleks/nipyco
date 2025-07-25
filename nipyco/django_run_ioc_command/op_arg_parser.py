@@ -1,5 +1,6 @@
 import argparse
 import inspect
+import textwrap
 import typing
 from typing import Any, Union, get_args, get_origin
 
@@ -129,10 +130,17 @@ class OperationArgumentParser:
       required sequences
     """
 
-    def __init__(self, operation: IOperation):
+    def __init__(
+        self,
+        operation: IOperation,
+        prog: str | None = None,
+        description: str | None = None,
+    ):
         self.operation = operation
+        self.prog = prog
+        self.description = description
 
-    def _is_sequence_type(self, annotation: Any) -> bool:
+    def _is_sequence_type(self, annotation: type) -> bool:
         """Check if the type annotation represents a sequence type."""
         if annotation is None or annotation == inspect.Parameter.empty:
             return False
@@ -159,7 +167,7 @@ class OperationArgumentParser:
             and annotation.__origin__ in sequence_types
         )
 
-    def _handle_union_type(self, annotation: Any) -> Any:
+    def _handle_union_type(self, annotation: type) -> type:
         """Handle Union types by filtering out None and validating single-type unions."""
         origin = get_origin(annotation)
         if origin is not Union:
@@ -186,7 +194,7 @@ class OperationArgumentParser:
                 f"Found Union with types: {', '.join(type_names)}"
             )
 
-    def _get_parameter_type(self, param: inspect.Parameter) -> Any:
+    def _get_parameter_type(self, param: inspect.Parameter) -> type:
         """Get the appropriate type for argparse from parameter annotation."""
         if param.annotation == inspect.Parameter.empty:
             return str  # Default to string if no annotation
@@ -224,7 +232,12 @@ class OperationArgumentParser:
             raise ValueError(f"Cannot inspect operation.execute method: {e}")
 
         # Create a new parser for operation-specific arguments
-        op_parser = argparse.ArgumentParser(prog="operation", add_help=False)
+        op_parser = argparse.ArgumentParser(
+            prog=self.prog or self.operation.__class__.__name__,
+            add_help=False,
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+            description=textwrap.dedent(self.description or ""),
+        )
 
         # Track positional and keyword-only parameters
         positional_params = []
@@ -249,7 +262,7 @@ class OperationArgumentParser:
             has_default = param.default != inspect.Parameter.empty
 
             # Prepare argument configuration
-            arg_config = {"type": param_type}
+            arg_config: dict[str, Any] = {"type": param_type}
 
             # Configure nargs for sequence types
             if is_sequence:

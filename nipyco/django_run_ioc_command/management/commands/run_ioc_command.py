@@ -68,7 +68,11 @@ class Command(BaseCommand):
 
         unparsed_args = options.pop(self.OP_ARGS_ARG)
 
-        op_parser = OperationArgumentParser(operation)
+        op_parser = OperationArgumentParser(
+            operation,
+            prog=command_name,
+            description=operation.__doc__,
+        )
         if unparsed_args and unparsed_args[0] in ("-h", "--help"):
             op_parser.print_help()
             return None
