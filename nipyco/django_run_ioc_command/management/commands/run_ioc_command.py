@@ -59,7 +59,8 @@ class Command(BaseCommand):
 
         try:
             module = import_module(module_name)
-            operation = getattr(module, op_name)()
+            op_callable = getattr(module, op_name)
+            operation = op_callable()
         except Exception as e:
             raise ValueError(f"Error importing command {command_name!r}: {str(e)}")
 
@@ -71,7 +72,7 @@ class Command(BaseCommand):
         op_parser = OperationArgumentParser(
             operation,
             prog=command_name,
-            description=operation.__doc__,
+            description=op_callable.__doc__,
         )
         if unparsed_args and unparsed_args[0] in ("-h", "--help"):
             op_parser.print_help()
