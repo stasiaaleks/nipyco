@@ -1,4 +1,5 @@
 import argparse
+import bdb
 import textwrap
 from importlib import import_module
 from typing import Any
@@ -12,29 +13,29 @@ from ...op_arg_parser import OperationArgumentParser
 
 class Command(BaseCommand):
     help = textwrap.dedent("""\
-    Execute IoC container operations dynamically.
+Execute IoC container operations dynamically.
 
-    This command allows you to run operations defined in the project's IoC containers
-    from the command line. Operations must implement the IOperation protocol.
+This command allows you to run operations defined in the project's IoC containers
+from the command line. Operations must implement the IOperation protocol.
 
-    Usage:
-        python manage.py run_ioc_command <module.callable_name> [args...] [--option=value]
+Usage:
+    python manage.py run_ioc_command <module.callable_name> [args...] [--option=value]
 
-    The module path uses Python dot notation where the last part is the callable name.
-    For example: 'api.ioc_container.cmd.hello_world_operation'
+The module path uses Python dot notation where the last part is the callable name.
+For example: 'api.ioc_container.cmd.hello_world_operation'
 
-    Arguments are passed to the operation's execute() method as strings.
-    Options (keyword arguments) are also passed to execute() as keyword arguments.
+Arguments are passed to the operation's execute() method as strings.
+Options (keyword arguments) are also passed to execute() as keyword arguments.
 
-    Examples:
-        python manage.py run_ioc_command api.ioc_container.cmd.hello_world_operation
-        python manage.py run_ioc_command api.ioc_container.cmd.hello_world_operation John --greeting=Hello
-        python manage.py run_ioc_command api.ioc_container.cmd.process_data input.txt --format=json --verbose
+Examples:
+    python manage.py run_ioc_command api.ioc_container.cmd.hello_world_operation
+    python manage.py run_ioc_command api.ioc_container.cmd.hello_world_operation John --greeting=Hello
+    python manage.py run_ioc_command api.ioc_container.cmd.process_data input.txt --format=json --verbose
 
-    Requirements for operations:
-        - Must implement IOperation protocol
-        - Must have an execute(*args, **kwargs) method
-        - Must be instantiable with no arguments
+Requirements for operations:
+    - Must implement IOperation protocol
+    - Must have an execute(*args, **kwargs) method
+    - Must be instantiable with no arguments
     """)
 
     requires_migrations_checks = True
@@ -82,6 +83,12 @@ class Command(BaseCommand):
 
         try:
             result = operation.execute(*op_args, **op_kwargs)
+        except (KeyboardInterrupt, bdb.BdbQuit):
+            self.stdout.write(
+                self.style.ERROR(  # type: ignore[attr-defined]
+                    f"Command {command_name!r} interrupted by user."
+                )
+            )
         except Exception as e:
             raise ValueError(f"Error executing command {command_name!r}: {str(e)}")
         else:
