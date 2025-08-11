@@ -146,7 +146,7 @@ class DisconnectableModelSignalHandler(IModelSignalHandler[_T_Model], ILock, ABC
                 attempt=attempt,
             )
             try:
-                ok = self._connected_signal.connect(
+                self._connected_signal.connect(
                     self.handle_signal,
                     sender=self.sender,
                     dispatch_uid=self._dispatch_uid,
@@ -160,13 +160,12 @@ class DisconnectableModelSignalHandler(IModelSignalHandler[_T_Model], ILock, ABC
                     dispatch_uid=self._dispatch_uid,
                 )
             else:
-                if ok:
-                    self._is_currently_connected = True
-                    logger.debug(
-                        event="signal_connected",
-                        dispatch_uid=self._dispatch_uid,
-                    )
-                    return True
+                self._is_currently_connected = True
+                logger.debug(
+                    event="signal_connected",
+                    dispatch_uid=self._dispatch_uid,
+                )
+                return True
 
             logger.warning(
                 event="signal_connect_failed",

@@ -48,10 +48,14 @@ class ILock(Protocol):
     def locked(self) -> bool: ...
 
     def __enter__(self) -> None:
-        self.acquire()
+        ok = self.acquire()
+        if not ok:
+            raise RuntimeError("Failed to acquire lock")
 
     def __exit__(self, *args: Any, **kwargs: Any) -> None:
-        self.release()
+        ok = self.release()
+        if not ok:
+            raise RuntimeError("Failed to release lock")
 
 
 @runtime_checkable
