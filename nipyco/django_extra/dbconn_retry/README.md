@@ -40,7 +40,7 @@ Add the app to your `INSTALLED_APPS`:
 ```python
 INSTALLED_APPS = [
     # ... your other apps
-    'nipyco.django_dbconn_retry',
+    'nipyco.django_extra.dbconn_retry',
 ]
 ```
 
@@ -50,7 +50,7 @@ INSTALLED_APPS = [
 
 ```python
 # myproject/__init__.py
-from nipyco.django_dbconn_retry import monkeypatch_django_once
+from nipyco.django_extra.dbconn_retry import monkeypatch_django_once
 
 monkeypatch_django_once()
 ```

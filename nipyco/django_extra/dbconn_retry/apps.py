@@ -6,7 +6,7 @@ logger = structlog.get_logger(__name__)
 
 class DbconnRetryConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
-    name = "nipyco.django_dbconn_retry"
+    name = "nipyco.django_extra.dbconn_retry"
 
     def ready(self) -> None:
         # Import here to avoid circular imports

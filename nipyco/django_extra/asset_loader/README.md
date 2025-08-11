@@ -36,7 +36,7 @@ Add the app to your `INSTALLED_APPS`:
 ```python
 INSTALLED_APPS = [
     # ... your other apps
-    'nipyco.django_asset_loader',
+    'nipyco.django_extra.asset_loader',
 ]
 ```
 
