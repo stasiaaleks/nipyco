@@ -22,6 +22,8 @@ class OperationArgumentParser:
     - Sequence types (List, Tuple) with nargs='*' or '+'
     - Union types, especially Optional[T] (Union[T, None])
     - Type conversions for basic types (int, float, str, bool)
+    - Bool types are parsed as "store_true" or "store_false" depending on the
+      default value.
     - Kebab-case to snake_case conversion (--file-name -> file_name)
 
     Parameters
@@ -112,6 +114,20 @@ class OperationArgumentParser:
     >>> args, kwargs = parser.parse_args(["--file-name", "document.txt"])
     >>> args, kwargs
     ([], {'file_name': 'document.txt'})
+
+    Bool types:
+
+    >>> class BoolOp(IOperation):
+    ...     def execute(self, *, flag: bool = False) -> None:
+    ...         pass
+    >>> parser = OperationArgumentParser(BoolOp())
+    >>> args, kwargs = parser.parse_args(["--flag"])
+    >>> args, kwargs
+    ([], {'flag': True})
+    >>> args, kwargs = parser.parse_args([])
+    >>> args, kwargs
+    ([], {'flag': False})
+
 
     Raises
     ------
@@ -272,6 +288,13 @@ class OperationArgumentParser:
             if has_default:
                 arg_config["default"] = param.default
 
+            # Configure store_true/store_false for bool types
+            if param_type is bool:
+                arg_config["action"] = (
+                    "store_true" if param.default is False else "store_false"
+                )
+                del arg_config["type"]
+
             # Add the argument to parser
             if is_keyword_only or has_default:
                 # Keyword-only or optional arguments use --arg-name format
@@ -317,7 +340,8 @@ class OperationArgumentParser:
         for param_name in keyword_only_params:
             if hasattr(parsed_args, param_name):
                 value = getattr(parsed_args, param_name)
-                # Only include in kwargs if it's not the default value or if explicitly set
+                # Only include in kwargs if it's not the default value or
+                # if explicitly set
                 kwargs[param_name] = value
 
         return args, kwargs

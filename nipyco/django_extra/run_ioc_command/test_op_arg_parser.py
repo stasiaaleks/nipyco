@@ -353,24 +353,6 @@ class TestOperationArgumentParser:
         assert parsed_kwargs == {}
         assert isinstance(parsed_args[0], float)
 
-    def test_type_conversion_bool(self):
-        # Arrange
-        class BoolOperation(IOperation):
-            def execute(self, *, flag: bool = False) -> None:
-                self.result = f"Flag: {flag}"
-
-        operation = BoolOperation()
-        parser = OperationArgumentParser(operation)
-        args = ["--flag", "True"]
-
-        # Act
-        parsed_args, parsed_kwargs = parser.parse_args(args)
-
-        # Assert
-        assert parsed_args == []
-        assert parsed_kwargs == {"flag": True}
-        assert isinstance(parsed_kwargs["flag"], bool)
-
     def test_invalid_operation_signature(self):
         # Arrange
         invalid_operation = Mock(spec=IOperation)
@@ -405,3 +387,77 @@ class TestOperationArgumentParser:
 
         # Assert
         assert help_worked is True
+
+
+class TestBoolConversion:
+    def test_false_to_store_true(self):
+        # Arrange
+        class BoolOperation(IOperation):
+            def execute(self, *, flag: bool = False) -> None:
+                self.result = f"Flag: {flag}"
+
+        operation = BoolOperation()
+        parser = OperationArgumentParser(operation)
+        args = ["--flag"]
+
+        # Act
+        parsed_args, parsed_kwargs = parser.parse_args(args)
+
+        # Assert
+        assert parsed_args == []
+        assert parsed_kwargs == {"flag": True}
+        assert isinstance(parsed_kwargs["flag"], bool)
+
+    def test_default_store_true(self):
+        # Arrange
+        class BoolOperation(IOperation):
+            def execute(self, *, flag: bool = True) -> None:
+                self.result = f"Flag: {flag}"
+
+        operation = BoolOperation()
+        parser = OperationArgumentParser(operation)
+        args = []
+
+        # Act
+        parsed_args, parsed_kwargs = parser.parse_args(args)
+
+        # Assert
+        assert parsed_args == []
+        assert parsed_kwargs == {"flag": True}
+        assert isinstance(parsed_kwargs["flag"], bool)
+
+    def test_true_to_store_false(self):
+        # Arrange
+        class BoolOperation(IOperation):
+            def execute(self, *, flag: bool = True) -> None:
+                self.result = f"Flag: {flag}"
+
+        operation = BoolOperation()
+        parser = OperationArgumentParser(operation)
+        args = ["--flag"]
+
+        # Act
+        parsed_args, parsed_kwargs = parser.parse_args(args)
+
+        # Assert
+        assert parsed_args == []
+        assert parsed_kwargs == {"flag": False}
+        assert isinstance(parsed_kwargs["flag"], bool)
+
+    def test_default_store_false(self):
+        # Arrange
+        class BoolOperation(IOperation):
+            def execute(self, *, flag: bool = False) -> None:
+                self.result = f"Flag: {flag}"
+
+        operation = BoolOperation()
+        parser = OperationArgumentParser(operation)
+        args = []
+
+        # Act
+        parsed_args, parsed_kwargs = parser.parse_args(args)
+
+        # Assert
+        assert parsed_args == []
+        assert parsed_kwargs == {"flag": False}
+        assert isinstance(parsed_kwargs["flag"], bool)
