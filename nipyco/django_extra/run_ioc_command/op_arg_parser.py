@@ -2,7 +2,7 @@ import argparse
 import inspect
 import textwrap
 import typing
-from typing import Any, Union, get_args, get_origin
+from typing import IO, Annotated, Any, Union, get_args, get_origin
 
 from nipyco.protocols.generic import IOperation
 
@@ -25,6 +25,7 @@ class OperationArgumentParser:
     - Bool types are parsed as "store_true" or "store_false" depending on the
       default value.
     - Kebab-case to snake_case conversion (--file-name -> file_name)
+    - Annotated parameters are supported and will be displayed in the help message.
 
     Parameters
     ----------
@@ -128,6 +129,20 @@ class OperationArgumentParser:
     >>> args, kwargs
     ([], {'flag': False})
 
+    Annotated parameters:
+
+    >>> class AnnotatedOp(IOperation):
+    ...     def execute(self, name: Annotated[str, "Some argument description"]) -> None:
+    ...         pass
+    >>> parser = OperationArgumentParser(AnnotatedOp())
+    >>> args, kwargs = parser.parse_args(["test_value"])
+    >>> args, kwargs
+    (['test_value'], {})
+    >>> with io.StringIO() as buffer:
+    ...     parser.print_help(buffer)
+    ...     help_text = buffer.getvalue()
+    >>> "Some argument description" in help_text
+    True
 
     Raises
     ------
@@ -236,6 +251,15 @@ class OperationArgumentParser:
         # For complex types, default to string and let the operation handle conversion
         return str
 
+    def _get_parameter_description(self, param: inspect.Parameter) -> str:
+        """Get the description for a parameter."""
+        if param.annotation == inspect.Parameter.empty:
+            return ""
+
+        annotation: Annotated = param.annotation
+        metadata = getattr(annotation, "__metadata__", [])
+        return "\n".join(metadata)
+
     def _make_parser(self) -> tuple[argparse.ArgumentParser, list[str], list[str]]:
         """
         Parse operation arguments using inspect to dynamically create argparse arguments
@@ -268,6 +292,9 @@ class OperationArgumentParser:
             # Determine if this is a keyword-only parameter
             is_keyword_only = param.kind == param.KEYWORD_ONLY
 
+            # Get the parameter description
+            param_description = self._get_parameter_description(param)
+
             # Get the parameter type
             param_type = self._get_parameter_type(param)
 
@@ -279,6 +306,8 @@ class OperationArgumentParser:
 
             # Prepare argument configuration
             arg_config: dict[str, Any] = {"type": param_type}
+            if param_description:
+                arg_config["help"] = param_description
 
             # Configure nargs for sequence types
             if is_sequence:
@@ -346,6 +375,6 @@ class OperationArgumentParser:
 
         return args, kwargs
 
-    def print_help(self) -> None:
+    def print_help(self, file: IO[str] | None = None) -> None:
         op_parser, _, _ = self._make_parser()
-        op_parser.print_help()
+        op_parser.print_help(file)

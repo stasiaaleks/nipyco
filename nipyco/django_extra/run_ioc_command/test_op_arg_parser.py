@@ -1,4 +1,5 @@
-from typing import List, Optional, Union
+import io
+from typing import Annotated, Final, List, Optional, Union
 from unittest.mock import Mock
 
 import pytest
@@ -387,6 +388,87 @@ class TestOperationArgumentParser:
 
         # Assert
         assert help_worked is True
+
+
+class TestOperationArgumentAnnotation:
+    def test_positional(self):
+        description_text: Final[str] = "Some argument description"
+        var_name: Final[str] = "name"
+
+        class AnnotatedOperation(IOperation):
+            def execute(self, name: Annotated[str, description_text]) -> None:
+                self.result = f"Processed {name}"
+
+        operation = AnnotatedOperation()
+        parser = OperationArgumentParser(operation)
+        args = ["test_value"]
+
+        # Act
+        with io.StringIO() as buffer:
+            parser.print_help(buffer)
+            help_text = buffer.getvalue()
+        parsed_args, parsed_kwargs = parser.parse_args(args)
+
+        # Assert
+        assert var_name in help_text
+        assert description_text in help_text
+
+        # Assert
+        assert parsed_args == ["test_value"]
+        assert parsed_kwargs == {}
+
+    def test_keyword_only(self):
+        description_text: Final[str] = "Some argument description"
+        var_name: Final[str] = "name"
+
+        class AnnotatedOperation(IOperation):
+            def execute(self, *, name: Annotated[str, description_text]) -> None:
+                self.result = f"Processed {name}"
+
+        operation = AnnotatedOperation()
+        parser = OperationArgumentParser(operation)
+        args = ["--name", "test_value"]
+
+        # Act
+        with io.StringIO() as buffer:
+            parser.print_help(buffer)
+            help_text = buffer.getvalue()
+        parsed_args, parsed_kwargs = parser.parse_args(args)
+
+        # Assert
+        assert var_name in help_text
+        assert description_text in help_text
+
+        # Assert
+        assert parsed_args == []
+        assert parsed_kwargs == {"name": "test_value"}
+
+    def test_multiple_annotations(self):
+        descriptions = ["Some argument description", "Another description"]
+        var_name: Final[str] = "name"
+
+        class AnnotatedOperation(IOperation):
+            def execute(self, name: Annotated[str, *descriptions]) -> None:
+                self.result = f"Processed {name}"
+
+        operation = AnnotatedOperation()
+        parser = OperationArgumentParser(operation)
+        args = ["test_value"]
+
+        # Act
+        with io.StringIO() as buffer:
+            parser.print_help(buffer)
+            help_text = buffer.getvalue()
+        parsed_args, parsed_kwargs = parser.parse_args(args)
+
+        # Assert
+        assert var_name in help_text
+        for description in descriptions:
+            assert description in help_text
+
+        # Assert
+        assert parsed_args == ["test_value"]
+        assert parsed_kwargs == {}
 
 
 class TestBoolConversion:
