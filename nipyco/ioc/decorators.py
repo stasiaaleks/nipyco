@@ -1,10 +1,7 @@
 import threading
+from collections.abc import Callable
 from functools import wraps
-from typing import Callable, ParamSpec, TypeVar
-
-
-_once_read_lock = threading.Lock()
-_once_write_lock = threading.Lock()
+from typing import ParamSpec, TypeGuard, TypeVar
 
 _P = ParamSpec("_P")
 _RT = TypeVar("_RT", covariant=True)
@@ -15,6 +12,10 @@ class NotSetType:
 
 
 NOT_SET = NotSetType()
+
+
+def _is_set(value: _RT | NotSetType) -> TypeGuard[_RT]:
+    return value is not NOT_SET
 
 
 def once(func: Callable[_P, _RT]) -> Callable[_P, _RT]:
@@ -33,29 +34,28 @@ def once(func: Callable[_P, _RT]) -> Callable[_P, _RT]:
     """
     called = False
     result: _RT | NotSetType = NOT_SET
+    _lock = threading.RLock()
 
     @wraps(func)
     def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _RT:
         nonlocal called, result
 
-        thread_called: bool
-        with _once_read_lock:
+        with _lock:
+            if _is_set(result):
+                return result
+
             if called:
-                thread_called = True
-            else:
-                called = True
-                thread_called = False
+                raise RuntimeError(
+                    f"Circular dependency detected: {func.__name__}() called itself "
+                    f"directly or indirectly during initialization"
+                )
 
-        if thread_called:
-            if result is NOT_SET or isinstance(result, NotSetType):
-                raise RuntimeError("Function was called more than once")
-            return result
-
-        thread_result = func(*args, **kwargs)
-
-        with _once_write_lock:
             called = True
-            result = thread_result
+
+            try:
+                result = func(*args, **kwargs)
+            finally:
+                called = False
 
         return result
 
